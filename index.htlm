@@ -1,0 +1,1090 @@
+import { useState } from "react";
+
+const C = {
+  black:"#0A0A0A", blackCard:"#111111", blackSoft:"#1A1A1A",
+  orange:"#FF5E00", orangeLight:"#FF7A28",
+  lime:"#39FF14", limeDark:"#2BC710",
+  white:"#FFFFFF", gray:"#888888", grayLight:"#CCCCCC",
+  border:"#2A2A2A", borderLight:"#333333",
+};
+
+const ADMIN_USER = "kttadmin";
+const ADMIN_PASS = "KTT@2025";
+
+const DEFAULT_SERVICES = [
+  { id:"food", cardClass:"food", label:"FOOD DELIVERY", emoji:"🍽️", number:"01",
+    numColor:C.lime, stripe:`linear-gradient(90deg,${C.lime},${C.limeDark})`,
+    iconBg:"#0D1F0D", title:"Hot Meals at Your Door", sub:"Order from top restaurants near you",
+    tap:"Tap to order food instantly", btnLabel:"Order Food Now", btnBg:C.lime, btnColor:C.black,
+    featColor:C.lime, barColor:C.lime,
+    basePrice:"", deliveryFee:"", minOrder:"",
+    features:["Live order tracking","Same-day delivery","No hidden charges"],
+    media:[] },
+  { id:"laundry", cardClass:"laundry", label:"DRY CLEANING & LAUNDRY", emoji:"👔", number:"02",
+    numColor:C.orange, stripe:`linear-gradient(90deg,${C.orange},#CC4C00)`,
+    iconBg:"#1F0D00", title:"Pickup, Clean & Return", sub:"Professional garment care at your pace",
+    tap:"Tap to book a pickup", btnLabel:"Book Pickup Now", btnBg:C.orange, btnColor:C.white,
+    featColor:C.orange, barColor:C.orange,
+    basePrice:"", deliveryFee:"", minOrder:"",
+    features:["Free pickup & delivery","Dry clean & wash","48hr turnaround","Quality guarantee"],
+    media:[] },
+  { id:"cleaning", cardClass:"cleaning", label:"HOME & OFFICE CLEANING", emoji:"🏠", number:"03",
+    numColor:C.lime, stripe:`linear-gradient(90deg,${C.lime},${C.limeDark})`,
+    iconBg:"#0D1F0D", title:"Spotless Results, Every Time", sub:"Vetted professional cleaners",
+    tap:"Tap to book a cleaner", btnLabel:"Book Cleaning Now", btnBg:C.lime, btnColor:C.black,
+    featColor:C.lime, barColor:C.lime,
+    basePrice:"", deliveryFee:"", minOrder:"",
+    features:["Background-checked staff","Home & office","Flexible scheduling","Quality products"],
+    media:[] },
+];
+
+const DEFAULT_PLANS = [
+  { id:"starter", name:"Starter", price:"15,000", period:"/ month", cta:"Get Started",
+    ctaClass:"plan-outline", featured:false,
+    features:["5 food deliveries/month","2 laundry pickups/month","1 home cleaning/month","Priority support"] },
+  { id:"classic", name:"Classic", price:"28,500", period:"/ month", cta:"Choose Classic",
+    ctaClass:"plan-filled", featured:true, badge:"MOST POPULAR",
+    features:["12 food deliveries/month","6 laundry pickups/month","3 home cleanings/month","Free delivery fees","Dedicated agent"] },
+  { id:"premium", name:"Premium", price:"49,000", period:"/ month", cta:"Go Premium",
+    ctaClass:"plan-outline", featured:false,
+    features:["Unlimited food deliveries","Unlimited laundry pickups","Weekly home cleaning","Same-day service","Personal concierge"] },
+];
+
+
+const DEFAULT_SETTINGS = {
+  phone: "08160880608",
+  email: "Kingstreattechltd@gmail.com",
+  whatsapp: "2348160880608",
+  address: "Lagos, Nigeria",
+  monSat: "7am – 10pm",
+  sunday: "9am – 6pm",
+  holidays: "9am – 6pm",
+  instagram: "",
+  facebook: "",
+  twitter: "",
+  tiktok: "",
+  banner: "",
+  bannerLink: "",
+};
+
+const WHY = [
+  {icon:"⚡",title:"Fast & Reliable",desc:"On-time service backed by real accountability — we show up when we say we will."},
+  {icon:"🔒",title:"Trusted & Vetted",desc:"Every partner and agent is background-checked and trained to our high standards."},
+  {icon:"📱",title:"One Platform",desc:"Manage food, laundry, and cleaning bookings all in one place."},
+  {icon:"💬",title:"24/7 Support",desc:"Reach us anytime via WhatsApp, phone, or chat."},
+  {icon:"✅",title:"Quality Guaranteed",desc:"Not satisfied? We'll make it right — no questions asked."},
+  {icon:"💳",title:"Flexible Plans",desc:"One-time or subscribe monthly for recurring convenience and discounts."},
+];
+
+const TESTIMONIALS = [
+  {stars:"★★★★★",text:"KTT has completely changed how I manage my home. Food arrives hot, laundry comes back perfect, and the cleaners are thorough. I genuinely don't know how I managed before.",name:"Amara Okafor",role:"Executive, Lagos",bg:C.lime,tc:C.black},
+  {stars:"★★★★★",text:"Signed up for the Classic plan and it's been worth every naira. Booking is simple, the team is professional, and they always deliver on time. Highly recommended.",name:"Chukwuemeka Bello",role:"Entrepreneur, Abuja",bg:C.orange,tc:C.white},
+  {stars:"★★★★★",text:"I've tried other services but KTT is in a completely different league. Punctual, polite, and the quality is outstanding. My go-to platform for everything home.",name:"Ngozi Adeyemi",role:"Healthcare Professional",bg:"#4A90D9",tc:C.white},
+];
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600;700;800&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body,#root{background:#0A0A0A !important;color:#ffffff;font-family:'DM Sans',sans-serif;min-height:100%;}
+  .fd{font-family:'Playfair Display',serif;}
+  ::-webkit-scrollbar{width:5px;}
+  ::-webkit-scrollbar-thumb{background:#FF5E00;border-radius:3px;}
+
+  /* NAV */
+  .nav{position:fixed;top:0;left:0;right:0;z-index:999;background:#111111;border-bottom:2px solid #2A2A2A;display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:66px;}
+  .nav-logo{display:flex;align-items:center;gap:11px;cursor:pointer;}
+  .logo-name{font-size:15px;font-weight:700;color:#ffffff;line-height:1.1;}
+  .logo-name span{color:#39FF14;}
+  .logo-sub{font-size:10px;color:#888888;letter-spacing:.4px;}
+  .nav-links{display:flex;gap:2px;}
+  .nav-btn{font-size:13px;font-weight:500;color:#888888;cursor:pointer;border:none;background:none;padding:6px 13px;border-radius:6px;transition:color .15s,background .15s;font-family:'DM Sans',sans-serif;}
+  .nav-btn:hover{color:#ffffff;background:#1A1A1A;}
+  .nav-btn.active{color:#39FF14;}
+  .nav-right{display:flex;align-items:center;gap:8px;}
+  .btn-orange{background:#FF5E00;color:#ffffff;border:none;cursor:pointer;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;transition:background .2s;}
+  .btn-orange:hover{background:#FF7A28;}
+  .btn-admin{background:#1A1A1A;color:#cccccc;border:1px solid #2A2A2A;cursor:pointer;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .2s;}
+  .btn-admin:hover{border-color:#FF5E00;color:#FF5E00;}
+  .btn-lime{background:#39FF14;color:#000000;border:none;cursor:pointer;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;transition:opacity .2s;}
+  .btn-lime:hover{opacity:.88;}
+  .hamburger{display:none;background:none;border:none;cursor:pointer;flex-direction:column;gap:5px;padding:4px;}
+  .hamburger span{display:block;width:22px;height:2px;background:#ffffff;border-radius:2px;}
+
+  /* HERO */
+  .hero-wrap{background:#0A0A0A;padding:84px 5% 0;border-bottom:1px solid #2A2A2A;}
+  .hero-inner{max-width:760px;margin:0 auto;text-align:center;padding-bottom:32px;}
+  .hero-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(57,255,20,.1);border:1px solid rgba(57,255,20,.3);color:#39FF14;border-radius:30px;padding:5px 15px;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;}
+  .hero-dot{width:6px;height:6px;border-radius:50%;background:#39FF14;animation:blink 2s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+  .hero-h1{font-size:42px;font-weight:800;color:#ffffff;margin-bottom:10px;letter-spacing:-1px;line-height:1.08;}
+  .hero-tagline{font-size:20px;font-weight:300;color:#cccccc;margin-bottom:14px;}
+  .hero-tagline b{color:#39FF14;font-weight:600;}
+  .hero-services-line{font-size:18px;font-weight:600;color:#ffffff;line-height:1.65;margin-bottom:20px;}
+  .hero-search-wrap{position:relative;max-width:500px;margin:0 auto;}
+  .hero-search{width:100%;padding:14px 48px 14px 18px;border-radius:40px;border:2px solid #333333;background:#1A1A1A;color:#ffffff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+  .hero-search::placeholder{color:#666666;}
+  .hero-search:focus{border-color:#FF5E00;}
+  .search-ico{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:17px;opacity:.5;}
+
+  /* TABS */
+  .tabs{background:#1A1A1A;display:flex;border-bottom:2px solid #2A2A2A;overflow-x:auto;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{padding:13px 22px;font-size:13px;font-weight:600;color:#888888;cursor:pointer;border:none;background:none;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-2px;font-family:'DM Sans',sans-serif;transition:color .15s;}
+  .tab:hover{color:#ffffff;}
+  .tab.active{color:#FF5E00;border-bottom-color:#FF5E00;}
+
+  /* DASHBOARD */
+  .dash{background:#111111;padding:28px 5% 40px;}
+  .dash-inner{max-width:1200px;margin:0 auto;}
+  .dash-lbl{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#666666;margin-bottom:16px;}
+
+  /* STATS ROW */
+  .stats-row{display:flex;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px;overflow:hidden;margin-bottom:22px;}
+  .stat-cell{flex:1;padding:18px 16px;border-right:1px solid #2A2A2A;text-align:center;}
+  .stat-cell:last-child{border-right:none;}
+  .stat-num{font-size:24px;font-weight:800;line-height:1;margin-bottom:4px;}
+  .stat-num.lime{color:#39FF14 !important;}
+  .stat-num.orange{color:#FF5E00 !important;}
+  .stat-lbl{font-size:11px;color:#888888;font-weight:400;}
+
+  /* SERVICE CARDS */
+  .cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .svc-card{background:#1A1A1A;border-radius:16px;border:1px solid #2A2A2A;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s,border-color .2s;}
+  .svc-card:hover{transform:translateY(-5px);}
+  .svc-card.food:hover{border-color:#39FF14;box-shadow:0 10px 36px rgba(57,255,20,.12);}
+  .svc-card.laundry:hover{border-color:#FF5E00;box-shadow:0 10px 36px rgba(255,94,0,.15);}
+  .svc-card.cleaning:hover{border-color:#39FF14;box-shadow:0 10px 36px rgba(57,255,20,.12);}
+  .svc-stripe{height:4px;}
+  .svc-body{padding:20px 20px 6px;display:flex;justify-content:space-between;gap:10px;}
+  .svc-lbl{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+  .svc-num{font-size:58px;font-weight:900;line-height:1;margin-bottom:5px;font-family:'Playfair Display',serif;}
+  .svc-title{font-size:15px;font-weight:700;color:#ffffff;margin-bottom:2px;}
+  .svc-sub{font-size:12px;color:#888888;}
+  .svc-icon{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;border:1px solid #2A2A2A;}
+  .svc-bar-wrap{padding:12px 20px 4px;}
+  .svc-bar-bg{height:4px;border-radius:2px;background:#2A2A2A;overflow:hidden;}
+  .svc-bar-fill{height:100%;border-radius:2px;width:100%;}
+  .svc-price-box{margin:0 20px;background:rgba(255,94,0,.08);border:1px solid rgba(255,94,0,.25);border-radius:8px;padding:7px 11px;display:flex;gap:14px;flex-wrap:wrap;}
+  .price-item{font-size:11px;color:#cccccc;}
+  .price-item strong{color:#FF5E00;font-weight:700;}
+  .svc-feats{padding:10px 20px 4px;display:flex;flex-direction:column;gap:6px;}
+  .svc-feat{font-size:12px;color:#cccccc;font-weight:300;display:flex;align-items:center;gap:8px;}
+  .svc-media-row{padding:8px 20px 4px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;}
+  .svc-media-row::-webkit-scrollbar{display:none;}
+  .media-t{width:56px;height:56px;border-radius:7px;object-fit:cover;border:1px solid #2A2A2A;flex-shrink:0;}
+  .svc-footer{margin-top:auto;padding:14px 20px 18px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #2A2A2A;gap:8px;}
+  .svc-tap{font-size:11px;color:#555555;}
+  .svc-btn{border:none;cursor:pointer;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:800;font-family:'DM Sans',sans-serif;transition:opacity .18s;}
+  .svc-btn:hover{opacity:.85;}
+
+  /* SECTION */
+  .sec{padding:68px 5%;max-width:1200px;margin:0 auto;background:#0A0A0A;}
+  .sec-lbl{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#FF5E00;margin-bottom:8px;}
+  .sec-title{font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;color:#ffffff;}
+  .sec-sub{font-size:14px;color:#888888;font-weight:300;line-height:1.65;max-width:480px;}
+  .sec-hdr{margin-bottom:40px;}
+  .centered{text-align:center;}
+  .centered .sec-sub{margin:0 auto;}
+
+  /* WHY */
+  .why-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .why-card{display:flex;gap:13px;padding:20px;border-radius:13px;background:#1A1A1A;border:1px solid #2A2A2A;}
+  .why-ico{width:40px;height:40px;border-radius:9px;background:#0A0A0A;border:1px solid #2A2A2A;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+  .why-card h4{font-size:14px;font-weight:700;margin-bottom:4px;color:#ffffff;}
+  .why-card p{font-size:12px;color:#888888;line-height:1.55;font-weight:300;}
+
+  /* PLANS */
+  .plans-bg{background:#111111;padding:68px 5%;border-top:1px solid #2A2A2A;border-bottom:1px solid #2A2A2A;}
+  .plans-inner{max-width:1200px;margin:0 auto;}
+  .plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px;}
+  .plan-card{background:#1A1A1A;border-radius:15px;padding:28px 24px;border:1px solid #2A2A2A;position:relative;transition:transform .2s;}
+  .plan-card:hover{transform:translateY(-4px);}
+  .plan-card.hot{border-color:#FF5E00;background:#1A0D00;}
+  .plan-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#FF5E00;color:#ffffff;font-size:10px;font-weight:800;padding:4px 14px;border-radius:20px;white-space:nowrap;text-transform:uppercase;}
+  .plan-name{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#666666;margin-bottom:12px;}
+  .plan-price{font-size:34px;font-weight:800;color:#ffffff;margin-bottom:3px;}
+  .plan-price sup{font-size:15px;vertical-align:top;margin-top:7px;display:inline-block;color:#FF5E00;}
+  .plan-period{font-size:12px;color:#666666;margin-bottom:20px;}
+  .plan-div{border:none;border-top:1px solid #2A2A2A;margin-bottom:18px;}
+  .plan-feats{list-style:none;margin-bottom:22px;display:flex;flex-direction:column;gap:10px;}
+  .plan-feats li{font-size:13px;color:#cccccc;display:flex;align-items:center;gap:8px;font-weight:300;}
+  .plan-feats li::before{content:'✓';color:#39FF14;font-weight:800;font-size:11px;}
+  .plan-cta{width:100%;padding:11px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;}
+  .plan-outline{background:transparent;color:#ffffff;border:1.5px solid #333333;}
+  .plan-outline:hover{border-color:#FF5E00;color:#FF5E00;}
+  .plan-filled{background:#FF5E00;color:#ffffff;}
+  .plan-filled:hover{background:#FF7A28;}
+
+  /* TESTIMONIALS */
+  .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .testi-card{background:#1A1A1A;border-radius:13px;padding:24px;border:1px solid #2A2A2A;}
+  .testi-stars{font-size:13px;margin-bottom:10px;color:#FF5E00;}
+  .testi-txt{font-size:13px;color:#cccccc;line-height:1.7;font-weight:300;margin-bottom:16px;}
+  .testi-author{display:flex;align-items:center;gap:9px;}
+  .testi-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;}
+  .testi-name{font-size:13px;font-weight:700;color:#ffffff;}
+  .testi-role{font-size:11px;color:#888888;}
+
+  /* FORMS */
+  .form-box{background:#1A1A1A;border-radius:15px;padding:32px;border:1px solid #2A2A2A;}
+  .fg{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .f{display:flex;flex-direction:column;gap:5px;}
+  .f.full{grid-column:1/-1;}
+  .f label{font-size:11px;font-weight:700;color:#cccccc;letter-spacing:.5px;text-transform:uppercase;}
+  .fi{padding:11px 13px;border-radius:8px;border:1.5px solid #2A2A2A;font-size:14px;font-family:'DM Sans',sans-serif;color:#ffffff;background:#0A0A0A;outline:none;transition:border-color .2s;width:100%;}
+  .fi::placeholder{color:#555555;}
+  .fi:focus{border-color:#FF5E00;}
+  .fi-ta{resize:vertical;min-height:85px;}
+  .f-submit{background:#FF5E00;color:#ffffff;border:none;cursor:pointer;padding:13px 26px;border-radius:8px;font-size:15px;font-weight:800;grid-column:1/-1;font-family:'DM Sans',sans-serif;transition:background .2s;}
+  .f-submit:hover{background:#FF7A28;}
+
+  /* CONTACT */
+  .contact-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:52px;align-items:start;}
+  .cinfo{display:flex;gap:13px;margin-bottom:20px;}
+  .cinfo-ico{width:40px;height:40px;border-radius:9px;background:#1A1A1A;border:1px solid #2A2A2A;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .cinfo h4{font-size:11px;font-weight:700;margin-bottom:3px;color:#ffffff;text-transform:uppercase;letter-spacing:.5px;}
+  .cinfo p{font-size:13px;color:#888888;font-weight:300;line-height:1.5;word-break:break-all;}
+  .wa-btn{display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#ffffff;border:none;cursor:pointer;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;margin-top:8px;font-family:'DM Sans',sans-serif;transition:background .2s;}
+  .wa-btn:hover{background:#20BC5B;}
+
+  /* ABOUT */
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:68px;align-items:center;}
+  .about-stats{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .astat{background:#1A1A1A;border-radius:13px;padding:24px 18px;border:1px solid #2A2A2A;text-align:center;}
+  .astat.hl{background:#1A0D00;border-color:#FF5E00;}
+  .astat-num{font-size:30px;font-weight:800;margin-bottom:4px;}
+  .astat p{font-size:11px;color:#888888;text-transform:uppercase;letter-spacing:.5px;}
+
+  /* PAGE HERO */
+  .page-hero{background:#111111;padding:92px 5% 48px;border-bottom:1px solid #2A2A2A;position:relative;overflow:hidden;}
+  .page-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF5E00,#39FF14);}
+  .page-hero-inner{max-width:1200px;margin:0 auto;}
+  .page-hero h1{font-size:36px;font-weight:800;letter-spacing:-.5px;margin-bottom:8px;color:#ffffff;}
+  .page-hero p{font-size:15px;color:#888888;font-weight:300;}
+
+  /* FOOTER */
+  .footer{background:#111111;padding:52px 5% 26px;border-top:1px solid #2A2A2A;}
+  .footer-inner{max-width:1200px;margin:0 auto;}
+  .footer-bar{height:3px;background:linear-gradient(90deg,#FF5E00,#39FF14);border-radius:2px;margin-bottom:48px;}
+  .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;margin-bottom:40px;}
+  .footer-brand p{font-size:13px;line-height:1.7;font-weight:300;margin-top:12px;color:#888888;max-width:240px;}
+  .footer-col h4{font-size:10px;font-weight:700;color:#cccccc;margin-bottom:13px;letter-spacing:2px;text-transform:uppercase;}
+  .footer-col ul{list-style:none;display:flex;flex-direction:column;gap:9px;}
+  .footer-col ul li{font-size:13px;font-weight:300;cursor:pointer;color:#888888;transition:color .2s;word-break:break-all;}
+  .footer-col ul li:hover{color:#ffffff;}
+  .footer-div{border:none;border-top:1px solid #2A2A2A;margin-bottom:20px;}
+  .footer-btm{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .footer-btm p{font-size:12px;color:#666666;}
+  .footer-links{display:flex;gap:16px;}
+  .footer-links span{font-size:12px;color:#666666;cursor:pointer;}
+  .sec-div{border:none;border-top:1px solid #2A2A2A;margin:0 5%;}
+  .wa-float{position:fixed;bottom:20px;right:20px;z-index:999;width:50px;height:50px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 18px rgba(37,211,102,.4);text-decoration:none;transition:transform .2s;}
+  .wa-float:hover{transform:scale(1.09);}
+  .success{background:rgba(57,255,20,.06);border:1px solid rgba(57,255,20,.25);border-radius:13px;padding:44px;text-align:center;}
+  .success h3{font-size:20px;font-weight:800;color:#39FF14;margin-bottom:8px;}
+  .success p{color:#888888;font-size:13px;}
+  .cta-strip{background:#0A0A0A;padding:56px 5%;text-align:center;border-top:1px solid #2A2A2A;}
+
+  /* ADMIN */
+  .admin-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .admin-login{background:#111111;border:1px solid #2A2A2A;border-radius:18px;padding:44px 38px;width:100%;max-width:400px;text-align:center;}
+  .admin-login h2{font-size:20px;font-weight:800;color:#ffffff;margin-bottom:5px;}
+  .admin-login p{font-size:13px;color:#888888;margin-bottom:24px;}
+  .admin-err{color:#ff6b6b;font-size:12px;margin-bottom:10px;}
+  .admin-inp{width:100%;padding:12px 15px;border-radius:8px;border:1.5px solid #2A2A2A;background:#0A0A0A;color:#ffffff;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:11px;transition:border-color .2s;}
+  .admin-inp:focus{border-color:#FF5E00;}
+  .admin-inp::placeholder{color:#555555;}
+  .admin-login-btn{width:100%;padding:12px;border-radius:8px;background:#FF5E00;color:#ffffff;border:none;cursor:pointer;font-size:15px;font-weight:800;font-family:'DM Sans',sans-serif;margin-top:4px;transition:background .2s;}
+  .admin-login-btn:hover{background:#FF7A28;}
+  .admin-hint{font-size:11px;color:#555555;margin-top:14px;}
+  .admin-wrap{min-height:100vh;background:#0A0A0A;}
+  .admin-hdr{background:#111111;border-bottom:1px solid #2A2A2A;padding:0 5%;display:flex;align-items:center;justify-content:space-between;height:58px;}
+  .admin-hdr h1{font-size:15px;font-weight:700;color:#ffffff;display:flex;align-items:center;gap:9px;}
+  .admin-badge-pill{background:#FF5E00;color:#ffffff;font-size:9px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:1px;}
+  .admin-logout{background:#1A1A1A;color:#888888;border:1px solid #2A2A2A;cursor:pointer;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .2s;}
+  .admin-logout:hover{border-color:#e53935;color:#e53935;}
+  .admin-tabs{display:flex;background:#111111;border-bottom:1px solid #2A2A2A;padding:0 5%;overflow-x:auto;scrollbar-width:none;}
+  .admin-tabs::-webkit-scrollbar{display:none;}
+  .admin-tab{padding:13px 18px;font-size:13px;font-weight:600;color:#888888;cursor:pointer;border:none;background:none;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:'DM Sans',sans-serif;transition:color .15s;}
+  .admin-tab:hover{color:#ffffff;}
+  .admin-tab.active{color:#39FF14;border-bottom-color:#39FF14;}
+  .admin-body{max-width:1080px;margin:0 auto;padding:28px 5%;}
+  .admin-sec-title{font-size:17px;font-weight:700;color:#ffffff;margin-bottom:5px;}
+  .admin-sec-sub{font-size:13px;color:#888888;margin-bottom:24px;}
+  .admin-stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .admin-stat{background:#1A1A1A;border-radius:11px;border:1px solid #2A2A2A;padding:18px;}
+  .admin-stat-n{font-size:26px;font-weight:800;margin-bottom:3px;}
+  .admin-stat-l{font-size:11px;color:#888888;text-transform:uppercase;letter-spacing:.5px;}
+  .admin-stat-c{font-size:11px;color:#666666;margin-top:4px;}
+  .qa-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+  .qa-btn{background:#0A0A0A;border:1px solid #2A2A2A;color:#cccccc;cursor:pointer;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .2s;}
+  .qa-btn:hover{border-color:#FF5E00;color:#FF5E00;}
+  .admin-card{background:#1A1A1A;border-radius:13px;border:1px solid #2A2A2A;overflow:hidden;margin-bottom:20px;}
+  .admin-card-hdr{padding:14px 18px;border-bottom:1px solid #2A2A2A;display:flex;align-items:center;gap:9px;}
+  .admin-card-hdr h3{font-size:14px;font-weight:700;color:#ffffff;}
+  .admin-card-body{padding:18px;}
+  .svc-editor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:28px;}
+  .af{margin-bottom:13px;}
+  .af label{display:block;font-size:11px;font-weight:700;color:#888888;letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px;}
+  .af input,.af textarea,.af select{width:100%;padding:9px 12px;border-radius:7px;border:1.5px solid #2A2A2A;background:#0A0A0A;color:#ffffff;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+  .af input:focus,.af textarea:focus{border-color:#39FF14;}
+  .af input::placeholder,.af textarea::placeholder{color:#444444;}
+  .af textarea{resize:vertical;min-height:65px;}
+  .price-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .feat-list{display:flex;flex-direction:column;gap:7px;margin-bottom:9px;}
+  .feat-row{display:flex;gap:7px;align-items:center;}
+  .feat-row input{flex:1;padding:7px 10px;border-radius:6px;border:1.5px solid #2A2A2A;background:#0A0A0A;color:#ffffff;font-size:12px;font-family:'DM Sans',sans-serif;outline:none;}
+  .feat-row input:focus{border-color:#39FF14;}
+  .feat-del{background:none;border:none;cursor:pointer;color:#555555;font-size:15px;padding:3px;transition:color .2s;}
+  .feat-del:hover{color:#e53935;}
+  .feat-add{background:none;border:1px dashed #2A2A2A;color:#666666;cursor:pointer;padding:7px 13px;border-radius:7px;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;width:100%;transition:all .2s;}
+  .feat-add:hover{border-color:#39FF14;color:#39FF14;}
+  .media-drop{border:2px dashed #2A2A2A;border-radius:9px;padding:22px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+  .media-drop:hover{border-color:#39FF14;background:rgba(57,255,20,.04);}
+  .media-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .media-drop-ico{font-size:26px;margin-bottom:4px;}
+  .media-drop p{font-size:12px;color:#666666;margin-top:4px;}
+  .media-grid-a{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px;}
+  .media-item{position:relative;border-radius:7px;overflow:hidden;aspect-ratio:1;border:1px solid #2A2A2A;}
+  .media-item img,.media-item video{width:100%;height:100%;object-fit:cover;}
+  .media-del{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);border:none;cursor:pointer;color:#ffffff;font-size:12px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .media-del:hover{background:#e53935;}
+  .media-badge{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.7);color:#ffffff;font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;}
+  .plans-editor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .plan-editor{background:#1A1A1A;border-radius:13px;border:1px solid #2A2A2A;overflow:hidden;}
+  .plan-editor-hdr{padding:13px 16px;border-bottom:1px solid #2A2A2A;display:flex;align-items:center;justify-content:space-between;}
+  .plan-editor-hdr h3{font-size:14px;font-weight:700;color:#ffffff;}
+  .feat-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:#888888;cursor:pointer;}
+  .feat-toggle input{accent-color:#FF5E00;}
+  .plan-editor-body{padding:16px;}
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .settings-card{background:#1A1A1A;border-radius:13px;border:1px solid #2A2A2A;padding:22px;}
+  .settings-card h3{font-size:14px;font-weight:700;color:#ffffff;margin-bottom:14px;}
+  .bk-table{width:100%;border-collapse:collapse;}
+  .bk-table th{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#666666;padding:9px 13px;text-align:left;border-bottom:1px solid #2A2A2A;}
+  .bk-table td{font-size:13px;color:#cccccc;padding:11px 13px;border-bottom:1px solid #2A2A2A;font-weight:300;}
+  .bk-table tr:hover td{background:#1A1A1A;}
+  .status{display:inline-flex;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+  .status.new{background:rgba(255,94,0,.15);color:#FF5E00;}
+  .status.done{background:rgba(57,255,20,.1);color:#39FF14;}
+  .save-bar{position:sticky;bottom:0;background:#111111;border-top:1px solid #2A2A2A;padding:13px 5%;display:flex;align-items:center;justify-content:space-between;z-index:10;}
+  .save-bar p{font-size:13px;color:#888888;}
+  .save-btn{background:#39FF14;color:#000000;border:none;cursor:pointer;padding:10px 26px;border-radius:8px;font-size:14px;font-weight:800;font-family:'DM Sans',sans-serif;transition:opacity .2s;}
+  .save-btn:hover{opacity:.85;}
+  .saved-msg{font-size:13px;color:#39FF14;display:flex;align-items:center;gap:5px;}
+
+  /* RESPONSIVE */
+  @media(max-width:900px){
+    .cards-grid,.svc-editor-grid,.plans-editor-grid,.settings-grid,.admin-stats-row{grid-template-columns:1fr;}
+    .why-grid,.plans-grid,.testi-grid,.contact-grid,.about-grid{grid-template-columns:1fr;}
+    .footer-grid{grid-template-columns:1fr;}
+    .nav-links,.btn-orange,.btn-admin{display:none;}
+    .hamburger{display:flex;}
+    .fg{grid-template-columns:1fr;}
+    .f.full{grid-column:1;}
+    .hero-h1{font-size:26px;}
+    .hero-tagline{font-size:16px;}
+    .hero-services-line{font-size:14px;}
+    .stats-row{flex-wrap:wrap;}
+    .stat-cell{min-width:48%;border-bottom:1px solid #2A2A2A;}
+    .price-row{grid-template-columns:1fr;}
+    .media-grid-a{grid-template-columns:repeat(3,1fr);}
+    .admin-stats-row{grid-template-columns:1fr 1fr;}
+    .sec-title{font-size:24px;}
+  }
+`;
+
+// ── LOGO ──────────────────────────────────────────────────────────────────────
+function Logo({ size=42 }) {
+  return (
+    <div style={{width:size,height:size,borderRadius:size*.22,background:"#0A0A0A",border:"2px solid #FF5E00",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+      <span style={{fontSize:size*.32,fontWeight:900,color:"#fff",fontFamily:"'DM Sans',sans-serif"}}>K</span>
+      <span style={{fontSize:size*.32,fontWeight:900,color:"#39FF14",letterSpacing:"-2px",fontFamily:"'DM Sans',sans-serif"}}>TT</span>
+    </div>
+  );
+}
+
+// ── MEDIA UPLOADER ────────────────────────────────────────────────────────────
+function MediaUp({ media, onChange }) {
+  const handle = files => Array.from(files).forEach(f => {
+    const r = new FileReader();
+    r.onload = e => onChange(p => [...p, {url:e.target.result, type:f.type.startsWith("video")?"video":"image", name:f.name}]);
+    r.readAsDataURL(f);
+  });
+  return (
+    <div>
+      <div className="media-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();handle(e.dataTransfer.files);}}>
+        <input type="file" accept="image/*,video/*" multiple onChange={e=>handle(e.target.files)}/>
+        <div className="media-drop-ico">📁</div>
+        <div style={{fontSize:13,fontWeight:600,color:"#ccc"}}>Drop images or videos here</div>
+        <p>or click to browse · JPG, PNG, MP4, MOV</p>
+      </div>
+      {media.length>0 && (
+        <div className="media-grid-a">
+          {media.map((m,i)=>(
+            <div key={i} className="media-item">
+              {m.type==="video"?<video src={m.url} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<img src={m.url} alt=""/>}
+              <button className="media-del" onClick={()=>onChange(p=>p.filter((_,j)=>j!==i))}>✕</button>
+              <span className="media-badge">{m.type==="video"?"▶":"IMG"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── ADMIN LOGIN ───────────────────────────────────────────────────────────────
+function AdminLogin({ onLogin }) {
+  const [u,setU]=useState(""); const [p,setP]=useState(""); const [err,setErr]=useState("");
+  const go = () => {
+    if (u===ADMIN_USER && p===ADMIN_PASS) { onLogin(); }
+    else { setErr("Wrong username or password."); setTimeout(()=>setErr(""),3000); }
+  };
+  return (
+    <div className="admin-overlay">
+      <div className="admin-login">
+        <div style={{display:"flex",justifyContent:"center",marginBottom:18}}><Logo size={56}/></div>
+        <h2>Admin Login</h2>
+        <p>Kings Treat Tech — Site Management</p>
+        {err && <div className="admin-err">{err}</div>}
+        <input className="admin-inp" placeholder="Username" value={u} onChange={e=>setU(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()}/>
+        <input className="admin-inp" type="password" placeholder="Password" value={p} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()}/>
+        <button className="admin-login-btn" onClick={go}>🔐 Sign In to Admin</button>
+        <div className="admin-hint">Default: kttadmin / KTT@2025</div>
+      </div>
+    </div>
+  );
+}
+
+// ── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
+function AdminDash({ svcs, setSvcs, plans, setPlans, onLogout, bookings, setBookings, settings, setSettings }) {
+  const [tab, setTab] = useState("overview");
+  const [saved, setSaved] = useState(false);
+  const save = () => { setSaved(true); setTimeout(()=>setSaved(false),2500); };
+  const updSetting = (k,v) => setSettings(p=>({...p,[k]:v}));
+  const updBookingStatus = (i,status) => setBookings(p=>p.map((b,j)=>j===i?{...b,status}:b));
+
+  const updSvc=(id,k,v)=>setSvcs(p=>p.map(s=>s.id===id?{...s,[k]:v}:s));
+  const updFeat=(id,i,v)=>setSvcs(p=>p.map(s=>s.id===id?{...s,features:s.features.map((f,j)=>j===i?v:f)}:s));
+  const addFeat=id=>setSvcs(p=>p.map(s=>s.id===id?{...s,features:[...s.features,""]}:s));
+  const delFeat=(id,i)=>setSvcs(p=>p.map(s=>s.id===id?{...s,features:s.features.filter((_,j)=>j!==i)}:s));
+  const updMedia=(id,fn)=>setSvcs(p=>p.map(s=>s.id===id?{...s,media:typeof fn==="function"?fn(s.media):fn}:s));
+
+  const updPlan=(id,k,v)=>setPlans(p=>p.map(x=>x.id===id?{...x,[k]:v}:x));
+  const updPlanFeat=(id,i,v)=>setPlans(p=>p.map(x=>x.id===id?{...x,features:x.features.map((f,j)=>j===i?v:f)}:x));
+  const addPlanFeat=id=>setPlans(p=>p.map(x=>x.id===id?{...x,features:[...x.features,""]}:x));
+  const delPlanFeat=(id,i)=>setPlans(p=>p.map(x=>x.id===id?{...x,features:x.features.filter((_,j)=>j!==i)}:x));
+
+  const TABS=[{id:"overview",l:"📊 Overview"},{id:"services",l:"⚙️ Pricing"},{id:"media",l:"🖼️ Media"},{id:"plans",l:"💳 Plans"},{id:"bookings",l:"📋 Bookings"},{id:"settings",l:"🔧 Settings"}];
+
+  return (
+    <div className="admin-wrap">
+      <div className="admin-hdr">
+        <h1>🛡️ KTT Admin <span className="admin-badge-pill">DASHBOARD</span></h1>
+        <button className="admin-logout" onClick={onLogout}>⬅ Exit Admin</button>
+      </div>
+      <div className="admin-tabs">
+        {TABS.map(t=><button key={t.id} className={`admin-tab${tab===t.id?" active":""}`} onClick={()=>setTab(t.id)}>{t.l}</button>)}
+      </div>
+      <div className="admin-body">
+
+        {tab==="overview" && <>
+          <div className="admin-sec-title">Dashboard Overview</div>
+          <div className="admin-sec-sub">Welcome back! Quick summary of your KTT platform.</div>
+          <div className="admin-stats-row">
+            {[{n:"2,500+",l:"Customers",c:"#39FF14",ch:"+12% this month"},{n:bookings.length,l:"Bookings",c:"#FF5E00",ch:"All time"},{n:"3",l:"Services",c:"#39FF14",ch:"Active"},{n:"98%",l:"Satisfaction",c:"#FF5E00",ch:"Based on reviews"}].map((s,i)=>(
+              <div key={i} className="admin-stat"><div className="admin-stat-n" style={{color:s.c}}>{s.n}</div><div className="admin-stat-l">{s.l}</div><div className="admin-stat-c">{s.ch}</div></div>
+            ))}
+          </div>
+          <div className="admin-card">
+            <div className="admin-card-hdr"><h3>🚀 Quick Actions</h3></div>
+            <div className="admin-card-body">
+              <div className="qa-row">
+                {[{l:"Edit Pricing",t:"services"},{l:"Upload Media",t:"media"},{l:"Edit Plans",t:"plans"},{l:"View Bookings",t:"bookings"}].map((a,i)=>(
+                  <button key={i} className="qa-btn" onClick={()=>setTab(a.t)}>{a.l}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="admin-card">
+            <div className="admin-card-hdr"><h3>📋 Recent Bookings</h3></div>
+            <div className="admin-card-body">
+              {bookings.length===0
+                ?<p style={{color:"#888",fontSize:13}}>No bookings yet. They appear here when customers submit the form.</p>
+                :<table className="bk-table"><thead><tr><th>Name</th><th>Service</th><th>Date</th><th>Status</th></tr></thead>
+                  <tbody>{bookings.slice(0,5).map((b,i)=><tr key={i}><td style={{color:"#fff",fontWeight:600}}>{b.name}</td><td style={{color:"#FF5E00"}}>{b.service}</td><td>{b.date||"TBD"}</td><td><span className={`status ${b.status||"new"}`}>{b.status||"New"}</span></td></tr>)}</tbody>
+                </table>}
+            </div>
+          </div>
+        </>}
+
+        {tab==="services" && <>
+          <div className="admin-sec-title">Services & Pricing</div>
+          <div className="admin-sec-sub">Set prices and descriptions for each service. Changes update live.</div>
+          <div className="svc-editor-grid">
+            {svcs.map(s=>(
+              <div key={s.id} className="admin-card">
+                <div className="admin-card-hdr" style={{borderLeft:`4px solid ${s.numColor}`}}>
+                  <span style={{fontSize:20}}>{s.emoji}</span><h3>{s.label}</h3>
+                </div>
+                <div className="admin-card-body">
+                  <div className="af"><label>Service Title</label><input value={s.title} onChange={e=>updSvc(s.id,"title",e.target.value)} placeholder="e.g. Hot Meals at Your Door"/></div>
+                  <div className="af"><label>Subtitle</label><input value={s.sub} onChange={e=>updSvc(s.id,"sub",e.target.value)} placeholder="Short subtitle on card"/></div>
+                  <div style={{fontSize:11,fontWeight:700,color:"#FF5E00",letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>💰 Pricing</div>
+                  <div className="price-row">
+                    <div className="af"><label>Base Price (₦)</label><input value={s.basePrice} onChange={e=>updSvc(s.id,"basePrice",e.target.value)} placeholder="e.g. 2,500"/></div>
+                    <div className="af"><label>Delivery Fee (₦)</label><input value={s.deliveryFee} onChange={e=>updSvc(s.id,"deliveryFee",e.target.value)} placeholder="e.g. 500"/></div>
+                  </div>
+                  <div className="af"><label>Min. Order / Notice</label><input value={s.minOrder} onChange={e=>updSvc(s.id,"minOrder",e.target.value)} placeholder="e.g. Min. ₦1,500 or 24hrs notice"/></div>
+                  <div style={{fontSize:11,fontWeight:700,color:"#39FF14",letterSpacing:1,textTransform:"uppercase",margin:"10px 0 8px"}}>✓ Features</div>
+                  <div className="feat-list">
+                    {s.features.map((f,i)=><div key={i} className="feat-row"><input value={f} onChange={e=>updFeat(s.id,i,e.target.value)} placeholder="Feature"/><button className="feat-del" onClick={()=>delFeat(s.id,i)}>✕</button></div>)}
+                  </div>
+                  <button className="feat-add" onClick={()=>addFeat(s.id)}>+ Add Feature</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="save-bar">{saved?<div className="saved-msg">✅ Saved!</div>:<p>Changes update live on the website.</p>}<button className="save-btn" onClick={save}>💾 Save Changes</button></div>
+        </>}
+
+        {tab==="media" && <>
+          <div className="admin-sec-title">Photos & Videos</div>
+          <div className="admin-sec-sub">Upload images and videos per service. They show as thumbnails on the service cards.</div>
+          <div className="svc-editor-grid">
+            {svcs.map(s=>(
+              <div key={s.id} className="admin-card">
+                <div className="admin-card-hdr" style={{borderLeft:`4px solid ${s.numColor}`}}>
+                  <span style={{fontSize:20}}>{s.emoji}</span><h3>{s.label} <span style={{color:"#888",fontWeight:400,fontSize:12}}>({s.media.length} file{s.media.length!==1?"s":""})</span></h3>
+                </div>
+                <div className="admin-card-body">
+                  <MediaUp media={s.media} onChange={fn=>updMedia(s.id,fn)}/>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="save-bar">{saved?<div className="saved-msg">✅ Media saved!</div>:<p>Files stored in session.</p>}<button className="save-btn" onClick={save}>💾 Save Media</button></div>
+        </>}
+
+        {tab==="plans" && <>
+          <div className="admin-sec-title">Subscription Plans</div>
+          <div className="admin-sec-sub">Edit plan names, prices, features and toggle which is featured.</div>
+          <div className="plans-editor-grid">
+            {plans.map(p=>(
+              <div key={p.id} className="plan-editor">
+                <div className="plan-editor-hdr">
+                  <h3>{p.name}</h3>
+                  <label className="feat-toggle"><input type="checkbox" checked={!!p.featured} onChange={e=>updPlan(p.id,"featured",e.target.checked)}/>Featured</label>
+                </div>
+                <div className="plan-editor-body">
+                  <div className="af"><label>Plan Name</label><input value={p.name} onChange={e=>updPlan(p.id,"name",e.target.value)}/></div>
+                  <div className="price-row">
+                    <div className="af"><label>Price (₦)</label><input value={p.price} onChange={e=>updPlan(p.id,"price",e.target.value)} placeholder="28,500"/></div>
+                    <div className="af"><label>Period</label><input value={p.period} onChange={e=>updPlan(p.id,"period",e.target.value)} placeholder="/ month"/></div>
+                  </div>
+                  {p.featured&&<div className="af"><label>Badge Text</label><input value={p.badge||""} onChange={e=>updPlan(p.id,"badge",e.target.value)} placeholder="MOST POPULAR"/></div>}
+                  <div className="af"><label>Button Text</label><input value={p.cta} onChange={e=>updPlan(p.id,"cta",e.target.value)}/></div>
+                  <div style={{fontSize:11,fontWeight:700,color:"#39FF14",letterSpacing:1,textTransform:"uppercase",margin:"10px 0 8px"}}>Features</div>
+                  <div className="feat-list">
+                    {p.features.map((f,i)=><div key={i} className="feat-row"><input value={f} onChange={e=>updPlanFeat(p.id,i,e.target.value)} placeholder="Feature"/><button className="feat-del" onClick={()=>delPlanFeat(p.id,i)}>✕</button></div>)}
+                  </div>
+                  <button className="feat-add" onClick={()=>addPlanFeat(p.id)}>+ Add Feature</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="save-bar">{saved?<div className="saved-msg">✅ Plans saved!</div>:<p>Edits apply live to the Plans page.</p>}<button className="save-btn" onClick={save}>💾 Save Plans</button></div>
+        </>}
+
+        {tab==="bookings" && <>
+          <div className="admin-sec-title">Booking Management</div>
+          <div className="admin-sec-sub">All bookings submitted through the website.</div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14,flexWrap:"wrap",gap:8}}>
+            <div style={{fontSize:13,color:"#888"}}>{bookings.length} total booking{bookings.length!==1?"s":""}</div>
+            {bookings.length>0&&<div style={{display:"flex",gap:6}}>
+              {["all","new","confirmed","done"].map(s=><button key={s} style={{background:"#1A1A1A",border:"1px solid #2A2A2A",color:"#ccc",cursor:"pointer",padding:"5px 12px",borderRadius:6,fontSize:11,fontWeight:700,fontFamily:"'DM Sans',sans-serif",textTransform:"uppercase"}} onClick={()=>{}}>{s}</button>)}
+            </div>}
+          </div>
+          {bookings.length===0
+            ?<div style={{background:"#1A1A1A",borderRadius:13,border:"1px solid #2A2A2A",padding:"44px 28px",textAlign:"center"}}>
+              <div style={{fontSize:36,marginBottom:10}}>📋</div>
+              <div style={{fontSize:15,fontWeight:700,color:"#fff",marginBottom:6}}>No bookings yet</div>
+              <p style={{color:"#888",fontSize:13}}>When customers submit the booking form, details appear here.</p>
+            </div>
+            :<div style={{background:"#1A1A1A",borderRadius:13,border:"1px solid #2A2A2A",overflow:"auto"}}>
+              <table className="bk-table">
+                <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Service</th><th>Date</th><th>Address</th><th>Notes</th><th>Status</th></tr></thead>
+                <tbody>{bookings.map((b,i)=>(
+                  <tr key={i}>
+                    <td style={{color:"#888"}}>{i+1}</td>
+                    <td style={{fontWeight:600,color:"#fff"}}>{b.name}</td>
+                    <td style={{wordBreak:"break-all"}}>{b.email}</td>
+                    <td>{b.phone||"—"}</td>
+                    <td style={{color:"#FF5E00",fontWeight:600}}>{b.service}</td>
+                    <td>{b.date||"—"} {b.time||""}</td>
+                    <td style={{maxWidth:120,fontSize:11}}>{b.address||"—"}</td>
+                    <td style={{maxWidth:120,fontSize:11,color:"#888"}}>{b.notes||"—"}</td>
+                    <td>
+                      <select value={b.status||"new"} onChange={e=>updBookingStatus(i,e.target.value)}
+                        style={{background:"#0A0A0A",color:b.status==="done"?"#39FF14":b.status==="confirmed"?"#FF5E00":"#ccc",border:"1px solid #2A2A2A",borderRadius:5,padding:"4px 8px",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>
+                        <option value="new">New</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="done">Done</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>}
+        </>}
+
+        {tab==="settings" && <>
+          <div className="admin-sec-title">Site Settings</div>
+          <div className="admin-sec-sub">Update contact info, business hours, social links and announcement banner. Changes apply live to the website.</div>
+          <div className="settings-grid">
+            <div className="settings-card">
+              <h3>📞 Contact Information</h3>
+              {[["Phone","phone","08160880608"],["Email","email","Kingstreattechltd@gmail.com"],["WhatsApp Number","whatsapp","2348160880608"],["Address","address","Lagos, Nigeria"]].map(([l,k,ph])=>(
+                <div key={k} className="af"><label>{l}</label><input value={settings[k]} onChange={e=>updSetting(k,e.target.value)} placeholder={ph} style={{background:"#0A0A0A",color:"#fff",border:"1.5px solid #2A2A2A",borderRadius:7,padding:"9px 11px",width:"100%",fontFamily:"'DM Sans',sans-serif",fontSize:13,outline:"none"}}/></div>
+              ))}
+            </div>
+            <div className="settings-card">
+              <h3>🕐 Business Hours</h3>
+              {[["Monday – Saturday","monSat","7am – 10pm"],["Sunday","sunday","9am – 6pm"],["Public Holidays","holidays","9am – 6pm"]].map(([l,k,ph])=>(
+                <div key={k} className="af"><label>{l}</label><input value={settings[k]} onChange={e=>updSetting(k,e.target.value)} placeholder={ph} style={{background:"#0A0A0A",color:"#fff",border:"1.5px solid #2A2A2A",borderRadius:7,padding:"9px 11px",width:"100%",fontFamily:"'DM Sans',sans-serif",fontSize:13,outline:"none"}}/></div>
+              ))}
+            </div>
+            <div className="settings-card">
+              <h3>🌐 Social Media Links</h3>
+              {[["Instagram URL","instagram","https://instagram.com/ktt"],["Facebook URL","facebook","https://facebook.com/ktt"],["Twitter / X URL","twitter","https://twitter.com/ktt"],["TikTok URL","tiktok","https://tiktok.com/@ktt"]].map(([l,k,ph])=>(
+                <div key={k} className="af"><label>{l}</label><input value={settings[k]} onChange={e=>updSetting(k,e.target.value)} placeholder={ph} style={{background:"#0A0A0A",color:"#fff",border:"1.5px solid #2A2A2A",borderRadius:7,padding:"9px 11px",width:"100%",fontFamily:"'DM Sans',sans-serif",fontSize:13,outline:"none"}}/></div>
+              ))}
+            </div>
+            <div className="settings-card">
+              <h3>📢 Announcement Banner</h3>
+              <p style={{fontSize:12,color:"#888",marginBottom:14}}>Shows a banner at the top of every page when filled in.</p>
+              {[["Banner Message","banner","🎉 New service now available!"],["Banner Link (optional)","bannerLink","https://..."]].map(([l,k,ph])=>(
+                <div key={k} className="af"><label>{l}</label><input value={settings[k]} onChange={e=>updSetting(k,e.target.value)} placeholder={ph} style={{background:"#0A0A0A",color:"#fff",border:"1.5px solid #2A2A2A",borderRadius:7,padding:"9px 11px",width:"100%",fontFamily:"'DM Sans',sans-serif",fontSize:13,outline:"none"}}/></div>
+              ))}
+              {settings.banner&&<div style={{marginTop:14,background:"rgba(255,94,0,.1)",border:"1px solid rgba(255,94,0,.3)",borderRadius:8,padding:"10px 14px",fontSize:13,color:"#FF5E00",fontWeight:600}}>Preview: {settings.banner}</div>}
+            </div>
+          </div>
+          <div className="save-bar">{saved?<div className="saved-msg">✅ Settings saved & live!</div>:<p>All changes apply live across the website.</p>}<button className="save-btn" onClick={save}>💾 Save Settings</button></div>
+        </>}
+
+      </div>
+    </div>
+  );
+}
+
+// ── SERVICE CARD (public) ─────────────────────────────────────────────────────
+function SvcCard({ s, onBook }) {
+  return (
+    <div className={`svc-card ${s.cardClass}`} onClick={onBook}>
+      <div className="svc-stripe" style={{background:s.stripe}}/>
+      <div className="svc-body">
+        <div>
+          <div className="svc-lbl" style={{color:s.numColor}}>{s.label}</div>
+          <div className="svc-num" style={{color:s.numColor}}>{s.number}</div>
+          <div className="svc-title">{s.title}</div>
+          <div className="svc-sub">{s.sub}</div>
+        </div>
+        <div className="svc-icon" style={{background:s.iconBg,borderColor:s.numColor+"44"}}>{s.emoji}</div>
+      </div>
+      <div className="svc-bar-wrap"><div className="svc-bar-bg"><div className="svc-bar-fill" style={{background:s.barColor}}/></div></div>
+      {(s.basePrice||s.deliveryFee||s.minOrder) && (
+        <div className="svc-price-box">
+          {s.basePrice&&<span className="price-item">From <strong>₦{s.basePrice}</strong></span>}
+          {s.deliveryFee&&<span className="price-item">Delivery <strong>₦{s.deliveryFee}</strong></span>}
+          {s.minOrder&&<span className="price-item">{s.minOrder}</span>}
+        </div>
+      )}
+      <div className="svc-feats">
+        {s.features.filter(Boolean).map((f,i)=><div key={i} className="svc-feat"><span style={{color:s.featColor,fontWeight:700,fontSize:11}}>✓</span>{f}</div>)}
+      </div>
+      {s.media&&s.media.length>0 && (
+        <div className="svc-media-row">
+          {s.media.slice(0,4).map((m,i)=>m.type==="video"
+            ?<video key={i} src={m.url} className="media-t" muted/>
+            :<img key={i} src={m.url} className="media-t" alt=""/>)}
+        </div>
+      )}
+      <div className="svc-footer">
+        <span className="svc-tap">{s.tap}</span>
+        <button className="svc-btn" style={{background:s.btnBg,color:s.btnColor}} onClick={e=>{e.stopPropagation();onBook();}}>{s.btnLabel}</button>
+      </div>
+    </div>
+  );
+}
+
+// ── PAGES ─────────────────────────────────────────────────────────────────────
+function About() {
+  return (<>
+    <div className="page-hero"><div className="page-hero-inner">
+      <div className="sec-lbl">Our Story</div>
+      <h1 className="fd">About Kings Treat Tech</h1>
+      <p>Built around one promise — making everyday life easier for every Nigerian household.</p>
+    </div></div>
+    <div className="sec"><div className="about-grid">
+      <div>
+        <div className="sec-lbl">Who We Are</div>
+        <h2 className="fd sec-title">Everything Home,<br/><span style={{color:"#39FF14"}}>One Platform.</span></h2>
+        {["Kings Treat Tech Limited (KTT) was founded with a simple mission: remove the friction from everyday life. We noticed how much time and energy people spend managing basic household needs — food, laundry, and cleaning — and decided to bring all of it under one roof.",
+          "Today, we serve thousands of households and businesses across Nigeria, delivering restaurant-quality meals, professionally laundered garments, and spotlessly cleaned spaces — all bookable in minutes.",
+          "Our team is made up of passionate service professionals who take pride in their work. We vet every partner, train every agent, and hold ourselves to a standard that makes our customers genuinely happy."
+        ].map((t,i)=><p key={i} style={{color:"#888",fontSize:14,lineHeight:1.8,fontWeight:300,marginBottom:13}}>{t}</p>)}
+      </div>
+      <div className="about-stats">
+        {[{n:"2,500+",l:"Happy Customers",c:"#FF5E00",hl:true},{n:"98%",l:"Satisfaction Rate",c:"#39FF14"},{n:"50,000+",l:"Orders Completed",c:"#39FF14"},{n:"3",l:"Core Services",c:"#FF5E00"}].map((s,i)=>(
+          <div key={i} className={`astat${s.hl?" hl":""}`}><div className="astat-num" style={{color:s.c}}>{s.n}</div><p>{s.l}</p></div>
+        ))}
+      </div>
+    </div></div>
+    <hr className="sec-div"/>
+    <div className="sec"><div className="sec-hdr centered"><div className="sec-lbl">Our Values</div><h2 className="fd sec-title">What drives us every day</h2></div>
+      <div className="why-grid">{WHY.map((w,i)=><div key={i} className="why-card"><div className="why-ico">{w.icon}</div><div><h4>{w.title}</h4><p>{w.desc}</p></div></div>)}</div>
+    </div>
+  </>);
+}
+
+function Services({ svcs, goTo }) {
+  return (<>
+    <div className="page-hero"><div className="page-hero-inner">
+      <div className="sec-lbl">What We Offer</div><h1 className="fd">Our Services</h1>
+      <p>Three essential lifestyle services — select one and book in seconds.</p>
+    </div></div>
+    <div className="dash"><div className="dash-inner">
+      <div className="dash-lbl">Tap any service card to get started</div>
+      <div className="cards-grid">{svcs.map((s,i)=><SvcCard key={i} s={s} onBook={()=>goTo("booking")}/>)}</div>
+    </div></div>
+    <div className="sec"><div className="sec-hdr centered"><div className="sec-lbl">Why KTT</div><h2 className="fd sec-title">The KTT difference</h2></div>
+      <div className="why-grid">{WHY.map((w,i)=><div key={i} className="why-card"><div className="why-ico">{w.icon}</div><div><h4>{w.title}</h4><p>{w.desc}</p></div></div>)}</div>
+    </div>
+  </>);
+}
+
+function Booking({ pre, onBook }) {
+  const [sent,setSent]=useState(false);
+  const [form,setForm]=useState({name:"",email:"",phone:"",service:pre||"",date:"",time:"",address:"",notes:""});
+  const h=e=>setForm(f=>({...f,[e.target.name]:e.target.value}));
+  const go=()=>{if(form.name&&form.email&&form.service){onBook(form);setSent(true);}};
+  return (<>
+    <div className="page-hero"><div className="page-hero-inner">
+      <div className="sec-lbl">Schedule a Service</div><h1 className="fd">Book with KTT</h1>
+      <p>Fill in the form — our team confirms within 30 minutes.</p>
+    </div></div>
+    <div className="sec" style={{maxWidth:740}}>
+      {sent?<div className="success"><div style={{fontSize:48,marginBottom:12}}>✅</div><h3>Booking Received!</h3><p>Thank you, <strong style={{color:"#fff"}}>{form.name}</strong>. We'll contact you shortly.</p></div>
+      :<div className="form-box">
+        <h2 className="fd" style={{fontSize:20,marginBottom:6,color:"#fff"}}>Booking Details</h2>
+        <p style={{color:"#888",fontSize:13,fontWeight:300,marginBottom:24}}>Fields marked * are required. Confirmation within 30 minutes.</p>
+        <div className="fg">
+          {[{l:"Full Name *",n:"name",ph:"Your full name"},{l:"Email *",n:"email",ph:"you@email.com",t:"email"},{l:"Phone",n:"phone",ph:"08160880608",t:"tel"}].map(f=>(
+            <div key={f.n} className="f"><label>{f.l}</label><input className="fi" name={f.n} type={f.t||"text"} placeholder={f.ph} value={form[f.n]} onChange={h}/></div>
+          ))}
+          <div className="f"><label>Service *</label>
+            <select className="fi" name="service" value={form.service} onChange={h}>
+              <option value="">Select a service</option>
+              <option>Food Delivery</option><option>Laundry &amp; Dry Cleaning</option>
+              <option>Home Cleaning</option><option>Office Cleaning</option>
+            </select>
+          </div>
+          <div className="f"><label>Date</label><input className="fi" name="date" type="date" value={form.date} onChange={h}/></div>
+          <div className="f"><label>Time</label><input className="fi" name="time" type="time" value={form.time} onChange={h}/></div>
+          <div className="f full"><label>Address</label><input className="fi" name="address" placeholder="Full service address" value={form.address} onChange={h}/></div>
+          <div className="f full"><label>Notes</label><textarea className="fi fi-ta" name="notes" placeholder="Special instructions..." value={form.notes} onChange={h}/></div>
+          <button className="f-submit" onClick={go}>Confirm Booking →</button>
+        </div>
+      </div>}
+    </div>
+  </>);
+}
+
+function Plans({ plans, goTo }) {
+  return (<>
+    <div className="page-hero"><div className="page-hero-inner">
+      <div className="sec-lbl">Pricing</div><h1 className="fd">Subscription Plans</h1>
+      <p>Save more every month with a plan built around your lifestyle.</p>
+    </div></div>
+    <div className="plans-bg"><div className="plans-inner">
+      <div className="sec-hdr centered"><div className="sec-lbl">Choose a Plan</div><h2 className="fd sec-title">Simple, honest pricing.</h2><p className="sec-sub" style={{margin:"0 auto"}}>No hidden fees. Cancel anytime.</p></div>
+      <div className="plans-grid">{plans.map((p,i)=>(
+        <div key={i} className={`plan-card${p.featured?" hot":""}`}>
+          {p.badge&&p.featured&&<div className="plan-badge">{p.badge}</div>}
+          <div className="plan-name">{p.name}</div>
+          <div className="plan-price"><sup>₦</sup>{p.price}</div>
+          <div className="plan-period">{p.period}</div>
+          <hr className="plan-div"/>
+          <ul className="plan-feats">{p.features.filter(Boolean).map((f,j)=><li key={j}>{f}</li>)}</ul>
+          <button className={`plan-cta ${p.ctaClass}`} onClick={()=>goTo("booking")}>{p.cta}</button>
+        </div>
+      ))}</div>
+    </div></div>
+  </>);
+}
+
+function Contact({ settings=DEFAULT_SETTINGS }) {
+  const [sent,setSent]=useState(false);
+  const [form,setForm]=useState({name:"",email:"",subject:"",message:""});
+  const h=e=>setForm(f=>({...f,[e.target.name]:e.target.value}));
+  return (<>
+    <div className="page-hero"><div className="page-hero-inner">
+      <div className="sec-lbl">Get In Touch</div><h1 className="fd">Contact Us</h1>
+      <p>We're here to help. Reach out anytime — we respond fast.</p>
+    </div></div>
+    <div className="sec"><div className="contact-grid">
+      <div>
+        <h2 className="fd" style={{fontSize:22,marginBottom:24,color:"#fff"}}>Reach <span style={{color:"#39FF14"}}>KTT</span></h2>
+        {[
+          {icon:"📞",title:"Phone",text:settings.phone||"08160880608"},
+          {icon:"📧",title:"Email",text:settings.email||"Kingstreattechltd@gmail.com"},
+          {icon:"📍",title:"Address",text:settings.address||"Lagos, Nigeria"},
+          {icon:"🕐",title:"Hours",text:`Mon – Sat: ${settings.monSat||"7am – 10pm"}\nSunday: ${settings.sunday||"9am – 6pm"}`},
+        ].map((c,i)=>(
+          <div key={i} className="cinfo">
+            <div className="cinfo-ico">{c.icon}</div>
+            <div><h4>{c.title}</h4><p style={{whiteSpace:"pre-line"}}>{c.text}</p></div>
+          </div>
+        ))}
+        <a href={`https://wa.me/${settings.whatsapp||"2348160880608"}`} className="wa-btn" target="_blank" rel="noreferrer">💬 Chat on WhatsApp</a>
+      </div>
+      <div>
+        {sent?<div className="success"><div style={{fontSize:40,marginBottom:10}}>✉️</div><h3>Message Sent!</h3><p>We'll get back to you within 24 hours.</p></div>
+        :<div className="form-box">
+          <h3 style={{fontSize:16,fontWeight:700,marginBottom:18,color:"#fff"}}>Send a Message</h3>
+          <div className="fg">
+            {[{l:"Name",n:"name",ph:"Your name"},{l:"Email",n:"email",ph:"you@email.com",t:"email"}].map(f=>(
+              <div key={f.n} className="f"><label>{f.l}</label><input className="fi" name={f.n} type={f.t||"text"} placeholder={f.ph} value={form[f.n]} onChange={h}/></div>
+            ))}
+            <div className="f full"><label>Subject</label><input className="fi" name="subject" placeholder="How can we help?" value={form.subject} onChange={h}/></div>
+            <div className="f full"><label>Message</label><textarea className="fi fi-ta" name="message" placeholder="Tell us what you need..." value={form.message} onChange={h}/></div>
+            <button className="f-submit" onClick={()=>form.name&&form.email&&setSent(true)}>Send Message →</button>
+          </div>
+        </div>}
+      </div>
+    </div></div>
+  </>);
+}
+
+// ── HOME PAGE ─────────────────────────────────────────────────────────────────
+function Home({ svcs, plans, goTo }) {
+  const [search, setSearch] = useState("");
+  const filtered = search ? svcs.filter(s=>s.label.toLowerCase().includes(search.toLowerCase())||s.title.toLowerCase().includes(search.toLowerCase())) : svcs;
+
+  return (<>
+    <div className="hero-wrap">
+      <div className="hero-inner">
+        <div className="hero-pill"><span className="hero-dot"/>Now Serving Lagos &amp; Abuja</div>
+        <h1 className="hero-h1 fd">Kings <span style={{color:"#FF5E00"}}>Treat</span> <span style={{color:"#39FF14"}}>Tech</span></h1>
+        <div className="hero-tagline">Everything Home, <b>One Platform.</b></div>
+        <div className="hero-services-line">
+          <span style={{color:"#39FF14"}}>🍽️ Food Delivery</span>
+          <span style={{color:"#FF5E00",margin:"0 10px"}}>·</span>
+          <span style={{color:"#FF5E00"}}>👔 Dry Cleaning &amp; Laundry</span>
+          <span style={{color:"#39FF14",margin:"0 10px"}}>·</span>
+          <span style={{color:"#39FF14"}}>🏠 Home &amp; Office Cleaning</span>
+          <br/>
+          <span style={{fontSize:13,fontWeight:300,color:"#aaa",marginTop:5,display:"inline-block"}}>— Select a service below and book in seconds.</span>
+        </div>
+        <div className="hero-search-wrap">
+          <input className="hero-search" placeholder="Type your service here..." value={search} onChange={e=>setSearch(e.target.value)}/>
+          <span className="search-ico">🔍</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="tabs">
+      {[{i:"🏠",l:"Home"},{i:"🍽️",l:"Food Delivery"},{i:"👔",l:"Laundry"},{i:"🧹",l:"Cleaning"},{i:"💳",l:"Plans"},{i:"📞",l:"Contact"}].map((t,i)=>(
+        <button key={i} className={`tab${i===0?" active":""}`} onClick={()=>{if(i===1||i===2||i===3)goTo("booking");if(i===4)goTo("plans");if(i===5)goTo("contact");}}>
+          {t.i} {t.l}
+        </button>
+      ))}
+    </div>
+
+    <div className="dash"><div className="dash-inner">
+      <div className="stats-row">
+        {[{n:"2,500+",l:"Happy Customers",c:"lime"},{n:"98%",l:"Satisfaction Rate",c:"orange"},{n:"50K+",l:"Orders Completed",c:"lime"},{n:"3",l:"Services",c:"orange"}].map((s,i)=>(
+          <div key={i} className="stat-cell"><div className={`stat-num ${s.c}`}>{s.n}</div><div className="stat-lbl">{s.l}</div></div>
+        ))}
+      </div>
+      <div className="dash-lbl">Select a service &amp; book instantly</div>
+      <div className="cards-grid">
+        {filtered.map((s,i)=><SvcCard key={i} s={s} onBook={()=>goTo("booking")}/>)}
+        {search&&filtered.length===0&&(
+          <div style={{gridColumn:"1/-1",padding:32,textAlign:"center",color:"#888",background:"#1A1A1A",borderRadius:12,border:"1px solid #2A2A2A"}}>
+            No service found for "<strong style={{color:"#fff"}}>{search}</strong>". Try <span style={{color:"#39FF14"}}>food</span>, <span style={{color:"#FF5E00"}}>laundry</span>, or <span style={{color:"#39FF14"}}>cleaning</span>.
+          </div>
+        )}
+      </div>
+    </div></div>
+
+    <div className="sec">
+      <div className="sec-hdr"><div className="sec-lbl">Why KTT</div><h2 className="fd sec-title">Built for your <span style={{color:"#39FF14"}}>convenience.</span></h2><p className="sec-sub">Every part of our service is designed to make your everyday life simpler.</p></div>
+      <div className="why-grid">{WHY.map((w,i)=><div key={i} className="why-card"><div className="why-ico">{w.icon}</div><div><h4>{w.title}</h4><p>{w.desc}</p></div></div>)}</div>
+    </div>
+
+    <div className="plans-bg"><div className="plans-inner">
+      <div className="sec-hdr centered"><div className="sec-lbl">Pricing</div><h2 className="fd sec-title">Simple, honest pricing.</h2><p className="sec-sub" style={{margin:"0 auto"}}>Subscribe and save.</p></div>
+      <div className="plans-grid">{plans.map((p,i)=>(
+        <div key={i} className={`plan-card${p.featured?" hot":""}`}>
+          {p.badge&&p.featured&&<div className="plan-badge">{p.badge}</div>}
+          <div className="plan-name">{p.name}</div>
+          <div className="plan-price"><sup>₦</sup>{p.price}</div>
+          <div className="plan-period">{p.period}</div>
+          <hr className="plan-div"/>
+          <ul className="plan-feats">{p.features.filter(Boolean).map((f,j)=><li key={j}>{f}</li>)}</ul>
+          <button className={`plan-cta ${p.ctaClass}`} onClick={()=>goTo("booking")}>{p.cta}</button>
+        </div>
+      ))}</div>
+    </div></div>
+
+    <div className="sec">
+      <div className="sec-hdr centered"><div className="sec-lbl">Testimonials</div><h2 className="fd sec-title">What our customers say.</h2></div>
+      <div className="testi-grid">{TESTIMONIALS.map((t,i)=>(
+        <div key={i} className="testi-card">
+          <div className="testi-stars">{t.stars}</div>
+          <p className="testi-txt">"{t.text}"</p>
+          <div className="testi-author">
+            <div className="testi-av" style={{background:t.bg,color:t.tc}}>{t.name[0]}</div>
+            <div><div className="testi-name">{t.name}</div><div className="testi-role">{t.role}</div></div>
+          </div>
+        </div>
+      ))}</div>
+    </div>
+
+    <div className="cta-strip">
+      <div className="sec-lbl" style={{display:"flex",justifyContent:"center",marginBottom:8}}>Ready to get started?</div>
+      <h2 className="fd sec-title" style={{marginBottom:8}}>Book your first service today.</h2>
+      <p className="sec-sub" style={{margin:"0 auto 24px"}}>No commitments. Just great service at your door.</p>
+      <div style={{display:"flex",gap:11,justifyContent:"center",flexWrap:"wrap"}}>
+        <button className="btn-orange" style={{fontSize:15,padding:"13px 26px"}} onClick={()=>goTo("booking")}>Book a Service</button>
+        <button className="btn-lime" style={{fontSize:15,padding:"13px 26px"}} onClick={()=>goTo("plans")}>View Plans</button>
+        <a href="https://wa.me/2348160880608" className="wa-btn" target="_blank" rel="noreferrer">💬 WhatsApp Us</a>
+      </div>
+    </div>
+  </>);
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+const PAGES = ["home","about","services","booking","plans","contact"];
+const LABELS = {home:"Home",about:"About Us",services:"Services",booking:"Book Now",plans:"Plans",contact:"Contact"};
+
+export default function App() {
+  const [page, setPage] = useState("home");
+  const [menu, setMenu] = useState(false);
+  const [pre, setPre] = useState("");
+  const [svcs, setSvcs] = useState(DEFAULT_SERVICES);
+  const [plans, setPlans] = useState(DEFAULT_PLANS);
+  const [bookings, setBookings] = useState([]);
+  const [showLogin, setShowLogin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+
+  const goTo = (p, svc) => { setPage(p); if(svc) setPre(svc); setMenu(false); window.scrollTo({top:0,behavior:"smooth"}); };
+  const addBooking = f => setBookings(p=>[...p, {...f, status:"new", created:new Date().toLocaleDateString()}]);
+
+  if (isAdmin) return (<>
+    <style>{css}</style>
+    <nav className="nav" style={{top:settings.banner?"36px":0}}>
+      <div className="nav-logo" onClick={()=>{setIsAdmin(false);goTo("home");}}>
+        <Logo size={42}/><div><div className="logo-name">Kings Treat <span>Tech</span></div><div className="logo-sub">Limited · KTT</div></div>
+      </div>
+      <div className="nav-right">
+        <span style={{background:"rgba(57,255,20,.1)",border:"1px solid rgba(57,255,20,.3)",color:"#39FF14",fontSize:11,fontWeight:700,padding:"4px 11px",borderRadius:20}}>🛡️ ADMIN MODE</span>
+        <button className="admin-logout" onClick={()=>setIsAdmin(false)}>⬅ Back to Site</button>
+      </div>
+    </nav>
+    <AdminDash svcs={svcs} setSvcs={setSvcs} plans={plans} setPlans={setPlans} onLogout={()=>setIsAdmin(false)} bookings={bookings} setBookings={setBookings} settings={settings} setSettings={setSettings}/>
+  </>);
+
+  return (<>
+    <style>{css}</style>
+    {showLogin && <AdminLogin onLogin={()=>{setIsAdmin(true);setShowLogin(false);}}/>}
+    {settings.banner&&(
+      <div style={{position:"fixed",top:0,left:0,right:0,zIndex:1000,background:"#FF5E00",color:"#fff",textAlign:"center",padding:"8px 5%",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+        <span>{settings.banner}</span>
+        {settings.bannerLink&&<a href={settings.bannerLink} style={{color:"#fff",textDecoration:"underline",fontSize:12}} target="_blank" rel="noreferrer">Learn more</a>}
+      </div>
+    )}
+
+    <nav className="nav" style={{top:settings.banner?"36px":0}}>
+      <div className="nav-logo" onClick={()=>goTo("home")}>
+        <Logo size={42}/><div><div className="logo-name">Kings Treat <span>Tech</span></div><div className="logo-sub">Limited · KTT</div></div>
+      </div>
+      <div className="nav-links">
+        {PAGES.filter(p=>p!=="booking").map(p=>(
+          <button key={p} className={`nav-btn${page===p?" active":""}`} onClick={()=>goTo(p)}>{LABELS[p]}</button>
+        ))}
+      </div>
+      <div className="nav-right">
+        <button className="btn-admin" onClick={()=>setShowLogin(true)}>🛡️ Admin</button>
+        <button className="btn-orange" onClick={()=>goTo("booking")}>Book a Service</button>
+        <button className="hamburger" onClick={()=>setMenu(m=>!m)}><span/><span/><span/></button>
+      </div>
+    </nav>
+
+    {menu && (
+      <div style={{position:"fixed",top:66,left:0,right:0,background:"#111111",zIndex:998,borderBottom:"1px solid #2A2A2A"}}>
+        {PAGES.map(p=>(
+          <button key={p} style={{display:"block",width:"100%",textAlign:"left",padding:"13px 5%",background:"none",border:"none",fontSize:15,fontWeight:600,cursor:"pointer",color:page===p?"#39FF14":"#ccc",fontFamily:"'DM Sans',sans-serif",borderBottom:"1px solid #2A2A2A"}} onClick={()=>goTo(p)}>{LABELS[p]}</button>
+        ))}
+        <button style={{display:"block",width:"100%",textAlign:"left",padding:"13px 5%",background:"none",border:"none",fontSize:15,fontWeight:600,cursor:"pointer",color:"#FF5E00",fontFamily:"'DM Sans',sans-serif"}} onClick={()=>setShowLogin(true)}>🛡️ Admin Panel</button>
+      </div>
+    )}
+
+    <main>
+      {page==="home"     && <Home svcs={svcs} plans={plans} goTo={goTo}/>}
+      {page==="about"    && <About/>}
+      {page==="services" && <Services svcs={svcs} goTo={goTo}/>}
+      {page==="booking"  && <Booking pre={pre} onBook={addBooking}/>}
+      {page==="plans"    && <Plans plans={plans} goTo={goTo}/>}
+      {page==="contact"  && <Contact settings={settings}/>}
+    </main>
+
+    <footer className="footer" style={{paddingTop:settings.banner?"52px 5% 26px":undefined}}><div className="footer-inner">
+      <div className="footer-bar"/>
+      <div className="footer-grid">
+        <div className="footer-brand">
+          <div style={{display:"flex",alignItems:"center",gap:11}}><Logo size={38}/><div><div style={{fontSize:15,fontWeight:700,color:"#fff"}}>Kings Treat Tech</div><div style={{fontSize:10,color:"#888"}}>Limited · KTT</div></div></div>
+          <p>Everything Home, One Platform. Reliable food delivery, laundry care, and professional cleaning across Nigeria.</p>
+        </div>
+        <div className="footer-col"><h4>Services</h4><ul>
+          <li onClick={()=>goTo("booking")}>Food Delivery</li>
+          <li onClick={()=>goTo("booking")}>Laundry &amp; Dry Cleaning</li>
+          <li onClick={()=>goTo("booking")}>Home Cleaning</li>
+          <li onClick={()=>goTo("booking")}>Office Cleaning</li>
+        </ul></div>
+        <div className="footer-col"><h4>Company</h4><ul>
+          <li onClick={()=>goTo("about")}>About Us</li>
+          <li onClick={()=>goTo("plans")}>Pricing Plans</li>
+          <li onClick={()=>goTo("booking")}>Book a Service</li>
+          <li onClick={()=>goTo("contact")}>Contact</li>
+        </ul></div>
+        <div className="footer-col"><h4>Contact</h4><ul>
+          <li>{settings.phone||"08160880608"}</li>
+          <li style={{wordBreak:"break-all"}}>{settings.email||"Kingstreattechltd@gmail.com"}</li>
+          <li>{settings.address||"Lagos, Nigeria"}</li>
+          <li style={{color:"#39FF14"}}>Mon–Sat: {settings.monSat||"7am – 10pm"}</li>
+        </ul></div>
+      </div>
+      {(settings.instagram||settings.facebook||settings.twitter||settings.tiktok)&&(
+        <div style={{display:"flex",gap:12,marginBottom:28,flexWrap:"wrap"}}>
+          <div style={{fontSize:11,fontWeight:700,color:"#888",letterSpacing:1,textTransform:"uppercase",alignSelf:"center"}}>Follow Us:</div>
+          {settings.instagram&&<a href={settings.instagram} target="_blank" rel="noreferrer" style={{background:"#1A1A1A",border:"1px solid #2A2A2A",color:"#ccc",padding:"6px 14px",borderRadius:7,fontSize:12,fontWeight:600,textDecoration:"none",transition:"all .2s"}}>📸 Instagram</a>}
+          {settings.facebook&&<a href={settings.facebook} target="_blank" rel="noreferrer" style={{background:"#1A1A1A",border:"1px solid #2A2A2A",color:"#ccc",padding:"6px 14px",borderRadius:7,fontSize:12,fontWeight:600,textDecoration:"none"}}>👍 Facebook</a>}
+          {settings.twitter&&<a href={settings.twitter} target="_blank" rel="noreferrer" style={{background:"#1A1A1A",border:"1px solid #2A2A2A",color:"#ccc",padding:"6px 14px",borderRadius:7,fontSize:12,fontWeight:600,textDecoration:"none"}}>𝕏 Twitter</a>}
+          {settings.tiktok&&<a href={settings.tiktok} target="_blank" rel="noreferrer" style={{background:"#1A1A1A",border:"1px solid #2A2A2A",color:"#ccc",padding:"6px 14px",borderRadius:7,fontSize:12,fontWeight:600,textDecoration:"none"}}>🎵 TikTok</a>}
+        </div>
+      )}
+      <hr className="footer-div"/>
+      <div className="footer-btm">
+        <p>© 2025 Kings Treat Tech Limited. All rights reserved.</p>
+        <div className="footer-links"><span>Privacy Policy</span><span>Terms of Service</span></div>
+      </div>
+    </div></footer>
+
+    <a href={`https://wa.me/${settings.whatsapp}`} className="wa-float" target="_blank" rel="noreferrer">💬</a>
+  </>);
+}
